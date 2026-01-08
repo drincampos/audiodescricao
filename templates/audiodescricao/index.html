@@ -1,0 +1,764 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Audiodescrição</title>
+    <style>
+        :root {
+            --border-color: #d1d5db;
+            --border-strong: #cbd2d9;
+            --surface: #ffffff;
+            --surface-muted: #f5f6f8;
+            --text-primary: #1f2933;
+            --text-muted: #7b8794;
+            --status-error: #b91c1c;
+            --status-success: #047857;
+        }
+
+        * {
+            box-sizing: border-box;
+        }
+
+        body {
+            margin: 0;
+            font-family: "Segoe UI", Tahoma, sans-serif;
+            background-color: #eef1f5;
+            color: var(--text-primary);
+        }
+
+        .wrapper {
+            max-width: 960px;
+            margin: 32px auto;
+            padding: 32px;
+            background-color: var(--surface);
+            border: 1px solid var(--border-strong);
+            border-radius: 12px;
+            box-shadow: 0 10px 30px rgba(15, 23, 42, 0.05);
+        }
+
+        header h1 {
+            margin: 0 0 28px;
+            font-size: 28px;
+            font-weight: 600;
+        }
+
+        main {
+            display: flex;
+            flex-direction: column;
+            gap: 24px;
+        }
+
+        .upload-section {
+            display: grid;
+            grid-template-columns: minmax(0, 1fr) 210px;
+            gap: 24px;
+            align-items: start;
+        }
+
+        .upload-form {
+            display: grid;
+            grid-template-columns: minmax(0, 1fr) auto;
+            gap: 12px;
+            align-items: center;
+        }
+
+        .upload-form input[type="text"] {
+            width: 100%;
+            padding: 12px 14px;
+            border: 1px solid var(--border-color);
+            border-radius: 8px;
+            background-color: var(--surface-muted);
+            color: var(--text-muted);
+            font-size: 15px;
+        }
+
+        .btn {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            padding: 10px 18px;
+            border-radius: 8px;
+            border: 1px solid var(--border-color);
+            background-color: var(--surface-muted);
+            color: var(--text-primary);
+            font-size: 15px;
+            font-weight: 500;
+            text-decoration: none;
+            cursor: pointer;
+            transition: background-color 0.2s ease, border-color 0.2s ease, opacity 0.2s ease;
+        }
+
+        .btn:hover {
+            background-color: #e8ebef;
+            border-color: var(--border-strong);
+        }
+
+        .btn:disabled {
+            cursor: not-allowed;
+            opacity: 0.6;
+        }
+
+        .btn-wide {
+            width: 100%;
+        }
+
+        .preview-area {
+            display: grid;
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+            gap: 24px;
+        }
+
+        .preview-box {
+            position: relative;
+            min-height: 230px;
+            border: 1px solid var(--border-color);
+            border-radius: 10px;
+            background-color: var(--surface-muted);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            overflow: hidden;
+        }
+
+        .preview-box .placeholder {
+            font-size: 15px;
+            letter-spacing: 0.05em;
+            color: var(--text-muted);
+            text-transform: uppercase;
+            text-align: center;
+            padding: 0 12px;
+        }
+
+        .preview-box textarea {
+            flex: 1;
+            align-self: stretch;
+            width: 100%;
+            height: 100%;
+            box-sizing: border-box;
+        }
+
+        .preview-box img {
+            max-width: 100%;
+            max-height: 100%;
+            object-fit: contain;
+            display: none;
+        }
+
+        .preview-box img.visible {
+            display: block;
+        }
+
+        .descricao-conteudo {
+            width: 100%;
+            min-height: 100%;
+            padding: 18px;
+            font-size: 15px;
+            line-height: 1.55;
+            color: var(--text-primary);
+            background-color: transparent;
+            border: none;
+            resize: vertical;
+        }
+
+        .descricao-conteudo:focus {
+            outline: 2px solid var(--accent);
+        }
+
+        .actions-row {
+            display: grid;
+            grid-template-columns: 210px minmax(0, 1fr) 150px 150px;
+            gap: 20px;
+            align-items: stretch;
+        }
+
+        .result-box {
+            min-height: 70px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            border: 1px solid var(--border-color);
+            border-radius: 10px;
+            background-color: var(--surface-muted);
+            font-size: 15px;
+            letter-spacing: 0.05em;
+            color: var(--text-muted);
+            text-transform: uppercase;
+        }
+
+        .status-message {
+            min-height: 24px;
+            font-size: 18px;
+            font-weight: 600;
+            color: var(--text-primary);
+        }
+
+        .status-message[data-status="error"] {
+            color: var(--status-error);
+        }
+
+        .status-message[data-status="success"] {
+            color: var(--status-success);
+        }
+
+        .status-message[data-status="info"] {
+            color: var(--accent);
+        }
+
+        .wave-active {
+            background-color: rgba(37, 99, 235, 0.08);
+        }
+
+        .audio-wave {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 6px;
+            width: 100%;
+            height: 100%;
+        }
+
+        .audio-wave span {
+            display: block;
+            width: 6px;
+            height: 30%;
+            background-color: var(--accent);
+            border-radius: 4px;
+            animation: radioWave 1.2s ease-in-out infinite;
+        }
+
+        .audio-wave span:nth-child(2) {
+            animation-delay: 0.1s;
+        }
+
+        .audio-wave span:nth-child(3) {
+            animation-delay: 0.2s;
+        }
+
+        .audio-wave span:nth-child(4) {
+            animation-delay: 0.3s;
+        }
+
+        .audio-wave span:nth-child(5) {
+            animation-delay: 0.4s;
+        }
+
+        .audio-wave span:nth-child(6) {
+            animation-delay: 0.5s;
+        }
+
+        .audio-wave span:nth-child(7) {
+            animation-delay: 0.6s;
+        }
+
+        @keyframes radioWave {
+            0%, 100% {
+                transform: scaleY(0.6);
+            }
+            50% {
+                transform: scaleY(1.2);
+            }
+        }
+
+        .audio-url-field {
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+            margin-top: 12px;
+        }
+
+        .audio-url-field label {
+            font-size: 14px;
+            color: var(--text-muted);
+        }
+
+        .audio-url-field input {
+            padding: 12px 14px;
+            border: 1px solid var(--border-color);
+            border-radius: 8px;
+            background-color: var(--surface-muted);
+            color: var(--text-primary);
+            font-size: 15px;
+        }
+
+        @media (max-width: 900px) {
+            .upload-section,
+            .preview-area,
+            .actions-row {
+                grid-template-columns: minmax(0, 1fr);
+            }
+
+            .actions-row {
+                grid-auto-rows: minmax(0, auto);
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="wrapper">
+        <header>
+            <h1>Audiodescrição</h1>
+        </header>
+
+        <main>
+            <section class="upload-section">
+                <div class="upload-form">
+                    <input type="text" id="imagePath" placeholder="Carregue uma imagem" readonly>
+                    <button type="button" class="btn" id="findImageButton">Procurar</button>
+                    <input id="imageInput" type="file" accept=".png,.gif,.tif,.tiff,.jpg,.jpeg,image/png,image/gif,image/tiff,image/jpeg,image/jpg" hidden>
+                </div>
+                <button type="button" class="btn btn-wide" id="describeButton">Descrição da imagem</button>
+            </section>
+
+            <p id="statusMessage" class="status-message" role="status" aria-live="polite"></p>
+
+            <section class="preview-area">
+                <div class="preview-box">
+                    <span class="placeholder" id="imagePlaceholder">Imagem</span>
+                    <img id="imagePreview" alt="Pre-visualizacao da imagem selecionada">
+                </div>
+                <div class="preview-box">
+                    <span class="placeholder" id="descricaoPlaceholder">Resultado da descrição</span>
+                    <textarea id="descricaoResultado" class="descricao-conteudo" hidden aria-label="Resultado da descrição"></textarea>
+                </div>
+            </section>
+
+            <section class="actions-row">
+                <button type="button" class="btn btn-wide" id="audioDescriptionButton">Descrição em áudio</button>
+                <div class="result-box" id="audioResultPlaceholder">
+                    <span>Resultado da audiodescrição</span>
+                </div>
+                <button type="button" class="btn btn-wide" id="listenAudioButton" disabled>Ouvir áudio</button>
+                <button type="button" class="btn btn-wide" id="saveAudioButton" disabled>Salvar áudio</button>
+            </section>
+
+            <section class="audio-url-field">
+                <label for="audioUrl">URL do áudio gerado</label>
+                <input type="text" id="audioUrl" placeholder="Áudio ainda não gerado" readonly>
+            </section>
+
+    <audio id="audioPlayer" hidden></audio>
+</main>
+</div>
+
+    <script>
+        (function() {
+            const allowedMimeTypes = new Set(['image/png', 'image/gif', 'image/tiff', 'image/jpeg', 'image/jpg']);
+            const allowedExtensions = new Set(['.png', '.gif', '.tif', '.tiff', '.jpg', '.jpeg']);
+
+            const fileInput = document.getElementById('imageInput');
+            const findButton = document.getElementById('findImageButton');
+            const describeButton = document.getElementById('describeButton');
+            const audioDescriptionButton = document.getElementById('audioDescriptionButton');
+            const listenAudioButton = document.getElementById('listenAudioButton');
+            const saveAudioButton = document.getElementById('saveAudioButton');
+            const imagePathField = document.getElementById('imagePath');
+            const previewImage = document.getElementById('imagePreview');
+            const previewPlaceholder = document.getElementById('imagePlaceholder');
+            const descricaoPlaceholder = document.getElementById('descricaoPlaceholder');
+            const descricaoResultado = document.getElementById('descricaoResultado');
+            const statusMessage = document.getElementById('statusMessage');
+            const audioResultPlaceholder = document.getElementById('audioResultPlaceholder');
+            const audioResultDefaultMarkup = audioResultPlaceholder.innerHTML;
+            const audioUrlField = document.getElementById('audioUrl');
+            const audioPlayer = document.getElementById('audioPlayer');
+
+            let currentAudio = { tempPath: null, url: '', saved: false };
+
+            function resetStatus() {
+                statusMessage.textContent = '';
+                statusMessage.removeAttribute('data-status');
+            }
+
+            function setStatus(message, type) {
+                statusMessage.textContent = message;
+                if (type) {
+                    statusMessage.setAttribute('data-status', type);
+                } else {
+                    statusMessage.removeAttribute('data-status');
+                }
+            }
+
+            function resetAudioState() {
+                currentAudio = { tempPath: null, url: '', saved: false };
+                audioResultPlaceholder.innerHTML = audioResultDefaultMarkup;
+                audioResultPlaceholder.classList.remove('wave-active');
+                audioUrlField.value = '';
+                audioPlayer.pause();
+                audioPlayer.removeAttribute('src');
+                audioPlayer.load();
+                listenAudioButton.disabled = true;
+                saveAudioButton.disabled = true;
+            }
+
+            function updateDescricaoPlaceholderVisibility() {
+                if (descricaoResultado.hidden) {
+                    descricaoPlaceholder.hidden = false;
+                    return;
+                }
+
+                if (descricaoResultado.value.trim()) {
+                    descricaoPlaceholder.hidden = true;
+                } else {
+                    descricaoPlaceholder.hidden = false;
+                }
+            }
+
+            function resetDescricao() {
+                descricaoResultado.value = '';
+                descricaoResultado.hidden = true;
+                descricaoPlaceholder.hidden = false;
+                resetAudioState();
+                updateDescricaoPlaceholderVisibility();
+            }
+
+            function activateAudioWave() {
+                const waveBars = new Array(7).fill('<span></span>').join('');
+                audioResultPlaceholder.innerHTML = '<div class="audio-wave">' + waveBars + '</div>';
+                audioResultPlaceholder.classList.add('wave-active');
+            }
+
+            function showImagePreview(file) {
+                if (!file) {
+                    previewImage.classList.remove('visible');
+                    previewImage.removeAttribute('src');
+                    previewPlaceholder.hidden = false;
+                    return;
+                }
+
+                const reader = new FileReader();
+                reader.onload = function(event) {
+                    previewImage.src = event.target.result;
+                    previewImage.classList.add('visible');
+                    previewPlaceholder.hidden = true;
+                };
+                reader.readAsDataURL(file);
+            }
+
+            function validateFile(file) {
+                if (!file) {
+                    return false;
+                }
+
+                const mimeType = (file.type || '').toLowerCase();
+                const extension = (file.name || '').split('.').pop();
+                const normalizedExtension = extension ? '.' + extension.toLowerCase() : '';
+
+                if (allowedMimeTypes.has(mimeType) || allowedExtensions.has(normalizedExtension)) {
+                    return true;
+                }
+
+                setStatus('Formato inválido. Selecione imagens GIF, TIF, PNG ou JPG/JPEG.', 'error');
+                return false;
+            }
+
+            function getCookie(name) {
+                const cookieValue = document.cookie
+                    .split('; ')
+                    .find((row) => row.startsWith(name + '='));
+                return cookieValue ? decodeURIComponent(cookieValue.split('=')[1]) : null;
+            }
+
+            resetAudioState();
+            updateDescricaoPlaceholderVisibility();
+
+            descricaoResultado.addEventListener('input', function() {
+                descricaoResultado.hidden = false;
+                updateDescricaoPlaceholderVisibility();
+            });
+
+            findButton.addEventListener('click', function() {
+                fileInput.click();
+            });
+
+            fileInput.addEventListener('change', function(event) {
+                resetStatus();
+                resetDescricao();
+
+                const file = event.target.files[0];
+
+                if (!validateFile(file)) {
+                    fileInput.value = '';
+                    previewImage.classList.remove('visible');
+                    previewPlaceholder.hidden = false;
+                    imagePathField.value = '';
+                    return;
+                }
+
+                imagePathField.value = file.name;
+                showImagePreview(file);
+            });
+
+            describeButton.addEventListener('click', async function() {
+                resetStatus();
+
+                const file = fileInput.files[0];
+                if (!validateFile(file)) {
+                    if (!file) {
+                        setStatus('Selecione uma imagem antes de solicitar a descrição.', 'error');
+                    }
+                    return;
+                }
+
+                resetAudioState();
+                describeButton.disabled = true;
+                setStatus('Gerando descrição. Aguarde...', 'info');
+
+                const formData = new FormData();
+                formData.append('imagem', file);
+
+                try {
+                    const response = await fetch('{% url "audiodescricao:describe_image" %}', {
+                        method: 'POST',
+                        headers: {
+                            'X-CSRFToken': getCookie('csrftoken') || ''
+                        },
+                        body: formData,
+                    });
+
+                    if (!response.ok) {
+                        const errorPayload = await response.json().catch(() => ({}));
+                        let errorMessage = errorPayload.error || 'Falha ao obter a descrição da imagem.';
+
+                        if (errorPayload.details) {
+                            const detailParts = [];
+                            const detail = errorPayload.details;
+
+                            if (detail.status_code) {
+                                detailParts.push(`status ${detail.status_code}`);
+                            }
+                            if (detail.type) {
+                                detailParts.push(detail.type);
+                            }
+                            if (detail.message) {
+                                detailParts.push(detail.message);
+                            }
+                            if (detail.response) {
+                                let responseInfo = detail.response;
+                                if (typeof responseInfo !== 'string') {
+                                    try {
+                                        responseInfo = JSON.stringify(responseInfo);
+                                    } catch (jsonError) {
+                                        responseInfo = String(responseInfo);
+                                    }
+                                }
+                                detailParts.push(`resposta: ${responseInfo}`);
+                            }
+
+                            if (detailParts.length) {
+                                errorMessage += ` Detalhes: ${detailParts.join(' | ')}`;
+                            }
+                        }
+
+                        throw new Error(errorMessage);
+                    }
+
+                    const payload = await response.json();
+                    const descricao = (payload.description || '').trim();
+
+                    if (!descricao) {
+                        throw new Error('A resposta veio vazia.');
+                    }
+
+                    descricaoResultado.value = descricao;
+                    descricaoResultado.hidden = false;
+                    updateDescricaoPlaceholderVisibility();
+                    setStatus('Descrição gerada com sucesso.', 'success');
+                } catch (error) {
+                    resetDescricao();
+                    setStatus(error.message || 'Não foi possível gerar a descrição.', 'error');
+                } finally {
+                    describeButton.disabled = false;
+                }
+            });
+
+            audioDescriptionButton.addEventListener('click', async function() {
+                resetStatus();
+
+                const descricaoAtual = descricaoResultado.value.trim();
+                if (!descricaoAtual) {
+                    setStatus('Gere primeiro o texto de descrição da imagem.', 'error');
+                    return;
+                }
+
+                audioDescriptionButton.disabled = true;
+                saveAudioButton.disabled = true;
+                listenAudioButton.disabled = true;
+                setStatus('Gerando áudio. Aguarde...', 'info');
+
+                try {
+                    const response = await fetch('{% url "audiodescricao:generate_audio" %}', {
+                        method: 'POST',
+                        headers: {
+                            'Content-Type': 'application/json',
+                            'X-CSRFToken': getCookie('csrftoken') || ''
+                        },
+                        body: JSON.stringify({ descricao: descricaoAtual }),
+                    });
+
+                    if (!response.ok) {
+                        const errorPayload = await response.json().catch(() => ({}));
+                        let errorMessage = errorPayload.error || 'Falha ao gerar o áudio.';
+
+                        if (errorPayload.details) {
+                            const detailParts = [];
+                            const detail = errorPayload.details;
+
+                            if (detail.status_code) {
+                                detailParts.push(`status ${detail.status_code}`);
+                            }
+                            if (detail.type) {
+                                detailParts.push(detail.type);
+                            }
+                            if (detail.message) {
+                                detailParts.push(detail.message);
+                            }
+                            if (detail.response) {
+                                let responseInfo = detail.response;
+                                if (typeof responseInfo !== 'string') {
+                                    try {
+                                        responseInfo = JSON.stringify(responseInfo);
+                                    } catch (jsonError) {
+                                        responseInfo = String(responseInfo);
+                                    }
+                                }
+                                detailParts.push(`resposta: ${responseInfo}`);
+                            }
+
+                            if (detailParts.length) {
+                                errorMessage += ` Detalhes: ${detailParts.join(' | ')}`;
+                            }
+                        }
+
+                        throw new Error(errorMessage);
+                    }
+
+                    const payload = await response.json();
+                    const audioUrl = (payload.audio_url || '').trim();
+                    const tempPath = (payload.temp_path || '').trim();
+
+                    if (!audioUrl) {
+                        throw new Error('A resposta veio sem a URL do áudio.');
+                    }
+
+                    currentAudio = { tempPath: tempPath || null, url: audioUrl, saved: false };
+                    audioUrlField.value = audioUrl;
+                    audioPlayer.src = audioUrl;
+                    audioPlayer.load();
+                    activateAudioWave();
+                    listenAudioButton.disabled = false;
+                    saveAudioButton.disabled = !currentAudio.tempPath;
+                    setStatus('Áudio gerado com sucesso.', 'success');
+                } catch (error) {
+                    resetAudioState();
+                    setStatus(error.message || 'Não foi possível gerar o áudio.', 'error');
+                } finally {
+                    audioDescriptionButton.disabled = false;
+                }
+            });
+
+            listenAudioButton.addEventListener('click', async function() {
+                resetStatus();
+
+                if (!currentAudio.url) {
+                    setStatus('Gere primeiro o texto de descrição da imagem.', 'error');
+                    return;
+                }
+
+                try {
+                    await audioPlayer.play();
+                    setStatus('Reproduzindo áudio...', 'info');
+                } catch (error) {
+                    setStatus('Não foi possível reproduzir o áudio.', 'error');
+                }
+            });
+
+            saveAudioButton.addEventListener('click', async function() {
+                resetStatus();
+
+                if (currentAudio.saved) {
+                    setStatus('O áudio já foi salvo.', 'info');
+                    return;
+                }
+
+                if (!currentAudio.tempPath) {
+                    setStatus('Gere primeiro o texto de descrição da imagem.', 'error');
+                    return;
+                }
+
+                saveAudioButton.disabled = true;
+                setStatus('Salvando áudio...', 'info');
+
+                try {
+                    const response = await fetch('{% url "audiodescricao:save_audio" %}', {
+                        method: 'POST',
+                        headers: {
+                            'Content-Type': 'application/json',
+                            'X-CSRFToken': getCookie('csrftoken') || ''
+                        },
+                        body: JSON.stringify({ temp_path: currentAudio.tempPath }),
+                    });
+
+                    if (!response.ok) {
+                        const errorPayload = await response.json().catch(() => ({}));
+                        let errorMessage = errorPayload.error || 'Falha ao salvar o áudio.';
+
+                        if (errorPayload.details) {
+                            const detailParts = [];
+                            const detail = errorPayload.details;
+
+                            if (detail.status_code) {
+                                detailParts.push(`status ${detail.status_code}`);
+                            }
+                            if (detail.type) {
+                                detailParts.push(detail.type);
+                            }
+                            if (detail.message) {
+                                detailParts.push(detail.message);
+                            }
+                            if (detail.response) {
+                                let responseInfo = detail.response;
+                                if (typeof responseInfo !== 'string') {
+                                    try {
+                                        responseInfo = JSON.stringify(responseInfo);
+                                    } catch (jsonError) {
+                                        responseInfo = String(responseInfo);
+                                    }
+                                }
+                                detailParts.push(`resposta: ${responseInfo}`);
+                            }
+
+                            if (detailParts.length) {
+                                errorMessage += ` Detalhes: ${detailParts.join(' | ')}`;
+                            }
+                        }
+
+                        throw new Error(errorMessage);
+                    }
+
+                    const payload = await response.json();
+                    const finalUrl = (payload.audio_url || '').trim();
+
+                    if (!finalUrl) {
+                        throw new Error('A resposta veio sem a URL final do áudio.');
+                    }
+
+                    currentAudio = { tempPath: null, url: finalUrl, saved: true };
+                    audioUrlField.value = finalUrl;
+                    audioPlayer.src = finalUrl;
+                    audioPlayer.load();
+                    listenAudioButton.disabled = false;
+                    setStatus('Áudio salvo com sucesso.', 'success');
+                } catch (error) {
+                    setStatus(error.message || 'Não foi possível salvar o áudio.', 'error');
+                    saveAudioButton.disabled = false;
+                } finally {
+                    if (currentAudio.saved || !currentAudio.tempPath) {
+                        saveAudioButton.disabled = true;
+                    }
+                }
+            });
+        })();
+    </script>
+</body>
+</html>

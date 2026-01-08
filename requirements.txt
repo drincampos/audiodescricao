@@ -1,0 +1,6 @@
+asgiref==3.10.0
+Django==5.2.7
+openai>=1.51.0,<2.0.0
+python-dotenv==1.0.1
+sqlparse==0.5.3
+tzdata==2025.2
